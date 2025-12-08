@@ -1,0 +1,26 @@
+import java.io.IOException;
+import java.net.DatagramSocket;
+import java.net.ServerSocket;
+import java.util.concurrent.*;
+
+public class Server implements Runnable {
+    Proxy owner;
+    int port;
+    ExecutorService clientPool = Executors.newCachedThreadPool();
+    ExecutorService workerPool = Executors.newCachedThreadPool();
+
+    public Server(int port,Proxy proxy) {
+        owner = proxy;
+        this.port=port;
+        clientPool = Executors.newCachedThreadPool();
+        workerPool = Executors.newCachedThreadPool();
+    }
+
+    @Override
+    public void run() {
+        while (true) {
+            new Thread(new TCPServer(port,clientPool,workerPool,owner)).start();
+        }
+
+    }
+}
