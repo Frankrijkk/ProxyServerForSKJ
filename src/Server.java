@@ -6,8 +6,8 @@ import java.util.concurrent.*;
 public class Server implements Runnable {
     Proxy owner;
     int port;
-    ExecutorService clientPool = Executors.newCachedThreadPool();
-    ExecutorService workerPool = Executors.newCachedThreadPool();
+    ExecutorService clientPool;
+    ExecutorService workerPool;
 
     public Server(int port,Proxy proxy) {
         owner = proxy;
@@ -20,6 +20,7 @@ public class Server implements Runnable {
     public void run() {
         while (true) {
             new Thread(new TCPServer(port,clientPool,workerPool,owner)).start();
+            new Thread(new UDPServer(port,owner,clientPool,workerPool)).start();
         }
 
     }

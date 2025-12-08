@@ -1,0 +1,39 @@
+import java.io.IOException;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
+import java.net.SocketException;
+import java.util.concurrent.ExecutorService;
+
+public class UDPServer implements Runnable{
+    int port;
+    Proxy owner;
+    ExecutorService clientPool;
+    ExecutorService workerPool;
+    DatagramSocket socket;
+    public UDPServer(int port,Proxy owner, ExecutorService clientPool, ExecutorService workerPool) {
+        this.owner = owner;
+        this.clientPool = clientPool;
+        this.workerPool = workerPool;
+        this.port = port;
+        try {
+            socket = new DatagramSocket(port);
+
+        } catch (SocketException e) {
+            e.printStackTrace();
+    }}
+
+    @Override
+    public void run() {
+        byte[] buffer = new byte[1024];
+        while(true){
+            DatagramPacket request = new DatagramPacket(buffer,buffer.length);
+            try {
+                socket.receive(request);
+                clientPool.submit(new ClientHandler(socket,workerPool,owner,request));
+            } catch (IOException e) {
+                throw new RuntimeException(e);
+            }
+        }
+
+    }
+}

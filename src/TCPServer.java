@@ -26,7 +26,7 @@ public class TCPServer implements Runnable {
         while (true) {
             try {
                 Socket client =  serverSocket.accept();
-                clientPool.submit(new TCPClientHandler(client,workerPool,owner));
+                clientPool.submit(new ClientHandler(client,workerPool,owner));
             } catch (IOException e) {
                 e.printStackTrace();
             }

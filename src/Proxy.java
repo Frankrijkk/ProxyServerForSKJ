@@ -45,6 +45,9 @@ public class Proxy {
         this.port = port;
         this.serverInfos = new HashMap<>();
         this.proxiesNames = new HashMap<>();
+        Server server = new Server(port,this);
+        Thread t = new Thread(server);
+        t.start();
         for (String ip : servers.keySet()) {
             int sport = servers.get(ip);
             String lang = serverRecognition(ip, sport);

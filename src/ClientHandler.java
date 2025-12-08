@@ -2,38 +2,71 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.net.DatagramPacket;
+import java.net.DatagramSocket;
 import java.net.Socket;
 import java.util.HashMap;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Future;
 import java.util.regex.Pattern;
 
-public class TCPClientHandler implements Runnable {
-    private Socket client;
+public class ClientHandler implements Runnable {
+    DatagramPacket udprequest;
+    private Socket tcpClient;
+    private DatagramSocket udpClient;
     Proxy owner;
     ExecutorService pool;
+    boolean tcp=false;
+    boolean udp=false;
     static ConcurrentHashMap<Integer, Integer> updateSequences = new ConcurrentHashMap<>();
 
-    TCPClientHandler(Socket client, ExecutorService workerPool, Proxy owner) {
-        this.client = client;
+    ClientHandler(Socket client, ExecutorService workerPool, Proxy owner) {
+        this.tcpClient = client;
         this.pool = workerPool;
         this.owner = owner;
+        tcp=true;
+    }
+    ClientHandler(DatagramSocket client, ExecutorService workerPool, Proxy owner, DatagramPacket request) {
+        udpClient = client;
+        this.pool = workerPool;
+        this.owner = owner;
+        this.udprequest = request;
+        udp=true;
     }
 
     @Override
     public void run() {
-        try (
-                BufferedReader in = new BufferedReader(new InputStreamReader(client.getInputStream()));
-                PrintWriter out = new PrintWriter(client.getOutputStream())
-        ) {
-            String request = in.readLine();
-            Future<String> future = pool.submit(() -> processRequest(request));
+        if(tcp) {
+            try (
+                    BufferedReader in = new BufferedReader(new InputStreamReader(tcpClient.getInputStream()));
+                    PrintWriter out = new PrintWriter(tcpClient.getOutputStream())
+            ) {
+                String request = in.readLine();
+                Future<String> future = pool.submit(() -> processRequest(request));
 
-            String response = future.get();
-            out.println(response);
-        } catch (Exception e) {
-            e.printStackTrace();
+                String response = future.get();
+                out.println(response);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
+        }else if(udp) {
+            try {
+                String request=new String(udprequest.getData(),0,udprequest.getLength());
+                Future<String> future = pool.submit(() -> processRequest(request));
+                String response= future.get();
+                byte[] replyBytes = response.getBytes();
+                DatagramPacket udpResponse = new DatagramPacket(
+                        replyBytes,
+                        replyBytes.length,
+                        udprequest.getAddress(),
+                        udprequest.getPort()
+                );
+                udpClient.send(udpResponse);
+            } catch (Exception e) {
+                e.printStackTrace();
+            }
         }
 
 
@@ -74,13 +107,13 @@ public class TCPClientHandler implements Runnable {
         } else if (Pattern.matches("^ID", request)) {
             return "PROXY";
         } else if (Pattern.matches("^NEW", request)) {
-            String ip = client.getInetAddress().getHostAddress();
-            int port = client.getPort();
+            String ip = tcpClient.getInetAddress().getHostAddress();
+            int port = tcpClient.getPort();
             owner.proxiesNames.put(new ServerInfo(ip, port, "TCP"), new HashMap<>());
             return "OK";
         } else if (Pattern.matches("^UPDATE", request)) {
-            String ip = client.getInetAddress().getHostAddress();
-            int port = client.getPort();
+            String ip = tcpClient.getInetAddress().getHostAddress();
+            int port = tcpClient.getPort();
             String[] words1 = request.split(" ");
             int sequenceNumber = Integer.parseInt(words1[1]);
             int counter = Integer.parseInt(words1[2]);
