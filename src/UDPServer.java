@@ -11,6 +11,7 @@ public class UDPServer implements Runnable{
     ExecutorService workerPool;
     DatagramSocket socket;
     public UDPServer(int port,Proxy owner, ExecutorService clientPool, ExecutorService workerPool) {
+        System.out.println("UDP Server created");
         this.owner = owner;
         this.clientPool = clientPool;
         this.workerPool = workerPool;
@@ -24,8 +25,10 @@ public class UDPServer implements Runnable{
 
     @Override
     public void run() {
-        byte[] buffer = new byte[1024];
+        System.out.println("Starting listening for UDP");
         while(true){
+            byte[] buffer = new byte[1024];
+            System.out.println("UDP LISTENING");
             DatagramPacket request = new DatagramPacket(buffer,buffer.length);
             try {
                 socket.receive(request);

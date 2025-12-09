@@ -32,6 +32,11 @@ public class ServerInfo {
 
     @Override
     public int hashCode() {
-        return Objects.hash(ip, port);
+        return Objects.hash(ip, port,language);
+    }
+
+    @Override
+    public String toString() {
+        return language+";"+ip+":"+port;
     }
 }

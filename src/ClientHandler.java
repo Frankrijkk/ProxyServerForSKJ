@@ -44,9 +44,10 @@ public class ClientHandler implements Runnable {
                     PrintWriter out = new PrintWriter(tcpClient.getOutputStream())
             ) {
                 String request = in.readLine();
-                Future<String> future = pool.submit(() -> processRequest(request));
-
+                System.out.println("Handling request: "+ request);
+                Future<String> future = pool.submit(() -> processRequest(request));;
                 String response = future.get();
+                System.out.println("Handled request: "+ request+". Response : "+ response);
                 out.println(response);
             } catch (Exception e) {
                 e.printStackTrace();
@@ -54,9 +55,11 @@ public class ClientHandler implements Runnable {
         }else if(udp) {
             try {
                 String request=new String(udprequest.getData(),0,udprequest.getLength());
+                System.out.println("Handling requenst "+ request);
                 Future<String> future = pool.submit(() -> processRequest(request));
                 String response= future.get();
-                byte[] replyBytes = response.getBytes();
+                System.out.println("Handled request: "+ request+". Response: "+ response);
+                byte[] replyBytes = (response+" ").getBytes();
                 DatagramPacket udpResponse = new DatagramPacket(
                         replyBytes,
                         replyBytes.length,
@@ -73,7 +76,8 @@ public class ClientHandler implements Runnable {
     }
 
     private String processRequest(String request) {
-        if (Pattern.matches("^GET NAMES", request)) {
+        if (Pattern.matches("^GET NAMES.*", request)) {
+            System.out.println("processing a GET NAMES request");
             StringBuilder sb = new StringBuilder("OK");
             int l = owner.routingTable.size();
             sb.append(" " + l);
@@ -81,22 +85,26 @@ public class ClientHandler implements Runnable {
                 sb.append(" " + name);
             }
             return sb.toString();
-        } else if (Pattern.matches("^GET VALUE ", request)) {
+        } else if (Pattern.matches("^GET VALUE .*", request)) {
+            System.out.println("processing a GET VALUE request");
             String[] words = request.split(" ");
             ServerInfo destination = owner.routingTable.get(words[2]);
             String response = owner.request(request, destination);
             return response;
-        } else if (Pattern.matches("^SET ", request)) {
+        } else if (Pattern.matches("^SET .*", request)) {
+            System.out.println("processing a SET request");
             ServerInfo destination = owner.routingTable.get(request.split(" ")[1]);
             String response = owner.request(request, destination);
             return response;
-        } else if (Pattern.matches("^QUIT", request)) {
+        } else if (Pattern.matches("^QUIT.*", request)) {
+            System.out.println("processing a QUIT request");
             for (ServerInfo destination : owner.proxiesNames.keySet()) {
                 owner.request(request, destination);
             }
             owner.quit();
             return "";
-        } else if (Pattern.matches("^GET DISTANCES NAMES", request)) {
+        } else if (Pattern.matches("^GET DISTANCES NAMES.*", request)) {
+            System.out.println("processing a GET DISTANCES NAMES request");
             StringBuilder sb = new StringBuilder("OK ");
             for (String name : owner.routingTable.keySet()) {
                 ServerInfo server = owner.routingTable.get(name);
@@ -104,14 +112,17 @@ public class ClientHandler implements Runnable {
                 sb.append(d + ":" + name + " ");
             }
             return sb.toString();
-        } else if (Pattern.matches("^ID", request)) {
+        } else if (Pattern.matches("^ID.*", request)) {
+            System.out.println("processing an ID request");
             return "PROXY";
-        } else if (Pattern.matches("^NEW", request)) {
+        } else if (Pattern.matches("^NEW.*", request)) {
+            System.out.println("processing a NEW request");
             String ip = tcpClient.getInetAddress().getHostAddress();
             int port = tcpClient.getPort();
             owner.proxiesNames.put(new ServerInfo(ip, port, "TCP"), new HashMap<>());
             return "OK";
-        } else if (Pattern.matches("^UPDATE", request)) {
+        } else if (Pattern.matches("^UPDATE .*", request)) {
+            System.out.println("processing an UPDATE request");
             String ip = tcpClient.getInetAddress().getHostAddress();
             int port = tcpClient.getPort();
             String[] words1 = request.split(" ");

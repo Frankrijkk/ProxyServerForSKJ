@@ -10,6 +10,7 @@ public class Server implements Runnable {
     ExecutorService workerPool;
 
     public Server(int port,Proxy proxy) {
+        System.out.println("Created Server. Trying to start the TCP and UDP sockets");
         owner = proxy;
         this.port=port;
         clientPool = Executors.newCachedThreadPool();
@@ -18,10 +19,9 @@ public class Server implements Runnable {
 
     @Override
     public void run() {
-        while (true) {
             new Thread(new TCPServer(port,clientPool,workerPool,owner)).start();
             new Thread(new UDPServer(port,owner,clientPool,workerPool)).start();
-        }
+
 
     }
 }

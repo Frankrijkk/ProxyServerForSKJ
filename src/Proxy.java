@@ -1,55 +1,55 @@
 import java.io.*;
 import java.net.*;
+import java.sql.SQLOutput;
 import java.util.*;
 
 public class Proxy {
     int port;
     HashMap<ServerInfo, HashMap<String, Integer>> proxiesNames; //list of other proxies with their info and names of all the keys they have and the keys their friends have
     HashMap<String, ServerInfo> serverInfos;
-    HashMap<String,ServerInfo> routingTable;
+    HashMap<String, ServerInfo> routingTable;
 
     public static void main(String[] args) {
         if (args.length < 5) {
             System.out.println("Usage: java Proxy -port <port> -server <address> <port>");
         }
-        HashMap<String, Integer> servers = new HashMap<>();
+        HashSet<ServerInfo> servers = new HashSet<>();
         int port = 8080;
-        for (int i = 0; i < args.length; i++) {
-            if (args[i].equals("-port")) {
-                try {
-                    port = Integer.parseInt(args[i + 1]);
-                } catch (NumberFormatException e) {
-                    System.out.println("Usage: java Proxy -port <port> -server <address> <port>");
-                    System.exit(2);
+        try {
+            for (int i = 0; i < args.length; i++) {
+                switch (args[i]) {
+                    case "-port":
+                        port = Integer.parseInt(args[++i]);
+                        break;
+                    case "-server":
+                        String server = args[++i];
+                        int serverPort = Integer.parseInt(args[++i]);
+                        servers.add(new ServerInfo(server,serverPort,"PLACEHOLDER"));
+                        break;
                 }
             }
-            if (args[i].equals("-server")) {
-                String server;
-                int serverPort;
-                try {
-                    server = args[i + 1];
-                    serverPort = Integer.parseInt(args[i + 2]);
-                    servers.put(server, serverPort);
-                } catch (NumberFormatException | IndexOutOfBoundsException e) {
-                    System.out.println("Usage: java Proxy -port <port> -server <address> <port>");
-                    System.exit(2);
-                }
-            }
+        } catch (Exception e) {
+            System.out.println("Usage: java Proxy -port <port> -server <address> <port>");
+            System.exit(2);
         }
+
+        System.out.println("servers passe from arguments: " + servers.toString());
         Proxy p = new Proxy(port, servers);
 
 
     }
 
-    Proxy(int port, HashMap<String, Integer> servers) {
+    Proxy(int port, HashSet<ServerInfo> servers) {
         this.port = port;
         this.serverInfos = new HashMap<>();
         this.proxiesNames = new HashMap<>();
-        Server server = new Server(port,this);
+        Server server = new Server(port, this);
         Thread t = new Thread(server);
         t.start();
-        for (String ip : servers.keySet()) {
-            int sport = servers.get(ip);
+
+        for (ServerInfo si : servers) {
+            String ip =si.getIp();
+            int sport = si.getPort();
             String lang = serverRecognition(ip, sport);
             ServerInfo serverInfo = new ServerInfo(ip, sport, lang);
             String response = request("ID", serverInfo);
@@ -72,7 +72,7 @@ public class Proxy {
                         System.out.println("Malfunctioning Proxy Server at ip: " + ip + " port: " + sport);
                     }
                     for (int j = 0; j < n; j++) {
-                        proxiesNames.get(proxyinfo).put(words[j+2].split(":")[1], Integer.parseInt(words[j].split(":")[0]) + 1);
+                        proxiesNames.get(proxyinfo).put(words[j + 2].split(":")[1], Integer.parseInt(words[j].split(":")[0]) + 1);
                     }
 
                 }
@@ -87,94 +87,108 @@ public class Proxy {
         }
         {
             Random rand = new Random();
-        for (ServerInfo serverInfo : proxiesNames.keySet()) {
-            request("UPDATE -R " + rand.nextInt(), serverInfo);
-        }
-    }
-    }
-
-
-
-
-private String serverRecognition(String ip, int port) {
-    String language;
-    try {
-        Socket socket = new Socket();
-        socket.connect(new InetSocketAddress(ip, port), 200);
-        socket.setSoTimeout(300);
-        socket.close();
-        language = "TCP";
-
-    } catch (IOException e) {
-        language = "UDP";
-    }
-    return language;
-
-}
-
-public String request(String request, ServerInfo info) {
-    if (info.getLanguage().equals("TCP")) {
-        try {
-            Socket socket = new Socket(info.getIp(), info.getPort());
-            BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
-            BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream()));
-            out.write(request);
-            out.newLine();
-            out.flush();
-            String response = in.readLine();
-            socket.close();
-            return response;
-        } catch (IOException e) {
-            e.printStackTrace();
-        }
-    } else if (info.getLanguage().equals("UDP")) {
-        try{
-        DatagramSocket socket = new DatagramSocket();
-        byte[] sendData = request.getBytes();
-        DatagramPacket sendpacket = new DatagramPacket(sendData, sendData.length, InetAddress.getByName(info.getIp()), info.getPort());
-        socket.send(sendpacket);
-        byte[] receiveBuffer = new byte[1024];
-        DatagramPacket receivepacket = new DatagramPacket(receiveBuffer, receiveBuffer.length);
-        socket.receive(receivepacket);
-        String response = new String(receivepacket.getData(), 0, receivepacket.getLength());
-        socket.close();
-        return response;
-    }catch (Exception e){
-            System.out.println(e.getMessage());
-        };
-
-        }
-
-
-    return "";
-    }
-    public void constructRoutingTable() {
-        routingTable = new HashMap<>();
-        routingTable.putAll(serverInfos);
-        HashMap<String,HashMap<ServerInfo,Integer>> nameToServers = new HashMap<>();
-        for (ServerInfo server : proxiesNames.keySet()) {
-            for (String name : proxiesNames.get(server).keySet()) {
-                nameToServers.putIfAbsent(name, new HashMap<>());
-                nameToServers.get(name).put(server, proxiesNames.get(server).get(name));
+            for (ServerInfo serverInfo : proxiesNames.keySet()) {
+                request("UPDATE -R " + rand.nextInt(), serverInfo);
             }
         }
-        for (String name : nameToServers.keySet()) {
-            if (serverInfos.containsKey(name)) {
-                continue;
+    }
+
+        private String serverRecognition (String ip,int port){
+            String language;
+            System.out.println("Checking language of server at ip: "+ ip+"and port: "+ port);
+            try(
+                    Socket socket = new Socket(ip,port);
+                    PrintWriter out = new PrintWriter(socket.getOutputStream());
+                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))
+                    ) {
+                out.println("ID");
+                out.flush();
+                String response = in.readLine();
+                if (response.equals("NA"))  language = "TCP";
+                else language = "UDP";
+                System.out.println("Server at ip: "+ ip+" and port: "+ port+"is a tcp server");
+            } catch (IOException e) {
+                language = "UDP";
+                System.out.println("Server at ip: "+ ip+" and port: "+ port+"is a udp server");
             }
-            ServerInfo min = nameToServers.get(name).keySet().iterator().next();
-            for(ServerInfo server : nameToServers.get(name).keySet()) {
-                if (nameToServers.get(name).get(server)<nameToServers.get(name).get(min)) {
-                    min = server;
+            return language;
+
+        }
+
+        public String request (String request, ServerInfo info){
+            System.out.println("trying to send a "+ request+" request to "+ info);
+            if (info.getLanguage().equals("TCP")) {
+                try (
+                    Socket socket = new Socket(info.getIp(), info.getPort());
+                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
+                    BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream()));
+                ){
+                    out.write(request);
+                    out.newLine();
+                    out.flush();
+                    String response = in.readLine();
+                    System.out.println("Got response from "+ info + ": "+response);
+                    socket.close();
+                    return response;
+                } catch (IOException e) {
+                    e.printStackTrace();
+                }
+            } else if (info.getLanguage().equals("UDP")) {
+                try {
+                    DatagramSocket socket = new DatagramSocket();
+                    byte[] sendData = (request+" ").getBytes();
+                    System.out.println("Sending: "+request+" to "+info);
+                    DatagramPacket sendpacket = new DatagramPacket(sendData, sendData.length, InetAddress.getByName(info.getIp()), info.getPort());
+                    socket.send(sendpacket);
+                    byte[] receiveBuffer = new byte[256];
+                    DatagramPacket receivepacket = new DatagramPacket(receiveBuffer, receiveBuffer.length);
+                    socket.receive(receivepacket);
+                    String response = new String(receivepacket.getData(), 0, receivepacket.getLength());
+                    System.out.println("received: "+ response +" from " + info);
+                    socket.close();
+                    return response;
+                } catch (Exception e) {
+                    System.out.println(e.getMessage());
+                }
+                ;
+
+            }
+
+
+            return "";
+        }
+        public void constructRoutingTable () {
+            System.out.println("constructing Routing Table");
+            routingTable = new HashMap<>();
+            routingTable.putAll(serverInfos);
+            HashMap<String, HashMap<ServerInfo, Integer>> nameToServers = new HashMap<>();
+            for (ServerInfo server : proxiesNames.keySet()) {
+                for (String name : proxiesNames.get(server).keySet()) {
+                    nameToServers.putIfAbsent(name, new HashMap<>());
+                    nameToServers.get(name).put(server, proxiesNames.get(server).get(name));
                 }
             }
-            routingTable.put(name, min);
+            for (String name : nameToServers.keySet()) {
+                if (serverInfos.containsKey(name)) {
+                    continue;
+                }
+                ServerInfo min = nameToServers.get(name).keySet().iterator().next();
+                for (ServerInfo server : nameToServers.get(name).keySet()) {
+                    if (nameToServers.get(name).get(server) < nameToServers.get(name).get(min)) {
+                        min = server;
+                    }
+                }
+                routingTable.put(name, min);
+            }
+            System.out.println("Routing Table:");
+            System.out.println(routingTable.toString());
         }
-    }
 
-    public void quit(){
-        System.out.println("quit requested...");
-        System.exit(0);
-    }
+
+        public void quit () {
+            System.out.println("quit requested...");
+            System.exit(0);
+        }
+
 
 }
