@@ -1,6 +1,3 @@
-import java.io.IOException;
-import java.net.DatagramSocket;
-import java.net.ServerSocket;
 import java.util.concurrent.*;
 
 public class Server implements Runnable {
@@ -8,6 +5,8 @@ public class Server implements Runnable {
     int port;
     ExecutorService clientPool;
     ExecutorService workerPool;
+    TCPServer tcp;
+    UDPServer udp;
 
     public Server(int port,Proxy proxy) {
         System.out.println("Created Server. Trying to start the TCP and UDP sockets");
@@ -19,9 +18,18 @@ public class Server implements Runnable {
 
     @Override
     public void run() {
-            new Thread(new TCPServer(port,clientPool,workerPool,owner)).start();
-            new Thread(new UDPServer(port,owner,clientPool,workerPool)).start();
-
-
+            tcp = new TCPServer(port,clientPool,workerPool,owner);
+            udp = new UDPServer(port,owner,clientPool,workerPool);
+            new Thread(tcp).start();
+            new Thread(udp).start();
     }
+    public void quit(){
+        tcp.stop();
+        udp.stop();
+        clientPool.shutdown();
+        workerPool.shutdown();
+
+        System.out.println("shut down the executors and servers");
+    }
+
 }

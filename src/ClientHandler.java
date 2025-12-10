@@ -2,10 +2,12 @@ import java.io.BufferedReader;
 import java.io.IOException;
 import java.io.InputStreamReader;
 import java.io.PrintWriter;
+import java.net.ConnectException;
 import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.Socket;
 import java.util.HashMap;
+import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
@@ -18,48 +20,50 @@ public class ClientHandler implements Runnable {
     private DatagramSocket udpClient;
     Proxy owner;
     ExecutorService pool;
-    boolean tcp=false;
-    boolean udp=false;
+    boolean tcp = false;
+    boolean udp = false;
     static ConcurrentHashMap<Integer, Integer> updateSequences = new ConcurrentHashMap<>();
 
     ClientHandler(Socket client, ExecutorService workerPool, Proxy owner) {
         this.tcpClient = client;
         this.pool = workerPool;
         this.owner = owner;
-        tcp=true;
+        tcp = true;
     }
+
     ClientHandler(DatagramSocket client, ExecutorService workerPool, Proxy owner, DatagramPacket request) {
         udpClient = client;
         this.pool = workerPool;
         this.owner = owner;
         this.udprequest = request;
-        udp=true;
+        udp = true;
     }
 
     @Override
     public void run() {
-        if(tcp) {
+        if (tcp) {
             try (
                     BufferedReader in = new BufferedReader(new InputStreamReader(tcpClient.getInputStream()));
                     PrintWriter out = new PrintWriter(tcpClient.getOutputStream())
             ) {
                 String request = in.readLine();
-                System.out.println("Handling request: "+ request);
-                Future<String> future = pool.submit(() -> processRequest(request));;
+                System.out.println("Handling request: " + request);
+                Future<String> future = pool.submit(() -> processRequest(request));
+                ;
                 String response = future.get();
-                System.out.println("Handled request: "+ request+". Response : "+ response);
+                System.out.println("Handled request: " + request + ". Response : " + response);
                 out.println(response);
             } catch (Exception e) {
                 e.printStackTrace();
             }
-        }else if(udp) {
+        } else if (udp) {
             try {
-                String request=new String(udprequest.getData(),0,udprequest.getLength());
-                System.out.println("Handling requenst "+ request);
+                String request = new String(udprequest.getData(), 0, udprequest.getLength());
+                System.out.println("Handling requenst " + request);
                 Future<String> future = pool.submit(() -> processRequest(request));
-                String response= future.get();
-                System.out.println("Handled request: "+ request+". Response: "+ response);
-                byte[] replyBytes = (response+" ").getBytes();
+                String response = future.get();
+                System.out.println("Handled request: " + request + ". Response: " + response);
+                byte[] replyBytes = (response + " ").getBytes();
                 DatagramPacket udpResponse = new DatagramPacket(
                         replyBytes,
                         replyBytes.length,
@@ -88,70 +92,90 @@ public class ClientHandler implements Runnable {
         } else if (Pattern.matches("^GET VALUE .*", request)) {
             System.out.println("processing a GET VALUE request");
             String[] words = request.split(" ");
+            if(!owner.routingTable.containsKey(words[2]))return "NA";
             ServerInfo destination = owner.routingTable.get(words[2]);
             String response = owner.request(request, destination);
             return response;
         } else if (Pattern.matches("^SET .*", request)) {
             System.out.println("processing a SET request");
+            if(!owner.routingTable.containsKey(request.split(" ")[1])) return "NA";
             ServerInfo destination = owner.routingTable.get(request.split(" ")[1]);
             String response = owner.request(request, destination);
             return response;
         } else if (Pattern.matches("^QUIT.*", request)) {
             System.out.println("processing a QUIT request");
-            for (ServerInfo destination : owner.proxiesNames.keySet()) {
+            for (ServerInfo destination : owner.routingTable.values()) {
                 owner.request(request, destination);
             }
             owner.quit();
             return "";
         } else if (Pattern.matches("^GET DISTANCES NAMES.*", request)) {
             System.out.println("processing a GET DISTANCES NAMES request");
-            StringBuilder sb = new StringBuilder("OK ");
-            for (String name : owner.routingTable.keySet()) {
-                ServerInfo server = owner.routingTable.get(name);
-                int d = owner.proxiesNames.get(name).get(server);
-                sb.append(d + ":" + name + " ");
+            StringBuilder sb;
+            int counter = 0;
+            {
+                Map<StringBuilder,Integer> m = ClientHandler.getProxiesNames(owner);
+                sb=m.keySet().iterator().next();
+                counter=m.get(sb);
             }
-            return sb.toString();
+            String response = "OK " + counter + " " + sb;
+            return response;
         } else if (Pattern.matches("^ID.*", request)) {
             System.out.println("processing an ID request");
             return "PROXY";
         } else if (Pattern.matches("^NEW.*", request)) {
             System.out.println("processing a NEW request");
             String ip = tcpClient.getInetAddress().getHostAddress();
-            int port = tcpClient.getPort();
+            int port = Integer.parseInt(request.split(" ")[1]);
             owner.proxiesNames.put(new ServerInfo(ip, port, "TCP"), new HashMap<>());
             return "OK";
         } else if (Pattern.matches("^UPDATE .*", request)) {
+
             System.out.println("processing an UPDATE request");
             String ip = tcpClient.getInetAddress().getHostAddress();
-            int port = tcpClient.getPort();
             String[] words1 = request.split(" ");
+            if (words1.length<6)return "NA";
             int sequenceNumber = Integer.parseInt(words1[1]);
             int counter = Integer.parseInt(words1[2]);
+            int port = Integer.parseInt(words1[3]);
+            System.out.println("UPDATE request with sequence number = " + sequenceNumber + " and counter = " + counter+"from server at "+ip+":"+port);
             if (!updateSequences.containsKey(sequenceNumber) || updateSequences.get(sequenceNumber) > counter) {
                 updateSequences.put(sequenceNumber, counter);
+                System.out.println("request will be proccessed");
                 ServerInfo updater = new ServerInfo(ip, port, "TCP");
-                String response = owner.request("GET DISTANCES NAMES", updater);
+                StringBuilder sb = new StringBuilder();
+                for (int i=4;i<words1.length;i++){
+                    sb.append(words1[i]).append(" ");
+                }
+                String response = sb.toString();
+                System.out.println(sb);
                 String[] words = response.split("\\s+");
                 int n = 0;
-                if (words[0].equals("OK")) {
+                if (words[0].equals("NAMES")) {
                     try {
                         n = Integer.parseInt(words[1]);
                     } catch (NumberFormatException e) {
                         System.out.println("Malfunctioning Proxy Server at ip: " + ip + " port: " + port);
                     }
                     for (int j = 0; j < n; j++) {
-                        owner.proxiesNames.get(updater).put(words[j + 2].split(":")[1], Integer.parseInt(words[j].split(":")[0]) + 1);
+                        owner.proxiesNames.get(updater).put(words[j + 2].split(":")[1], Integer.parseInt(words[j+2].split(":")[0]) + 1);
                     }
                     owner.constructRoutingTable();
                     ++counter;
-                    String propagation = "UPDATE " + sequenceNumber + " " + counter;
+                    Map<StringBuilder,Integer> m=ClientHandler.getProxiesNames(owner);
+                    StringBuilder sb2=m.keySet().iterator().next();
+                    int count =m.get(sb2);
+
+                    String propagation = "UPDATE " + sequenceNumber + " " + counter+" " +owner.port+" NAMES "+count +" "+sb2;
                     for (ServerInfo destination : owner.proxiesNames.keySet()) {
                         if (!destination.equals(updater)) {
                             owner.request(propagation, destination);
                         }
                     }
-                }else System.out.print("Server ERROR WHILE UPDATING");
+                } else {
+                    System.out.print("Server ERROR WHILE UPDATING");
+                    return "NA";
+                }
 
 
             }
@@ -159,4 +183,24 @@ public class ClientHandler implements Runnable {
         }
         return "NA";
     }
+
+    public static Map<StringBuilder, Integer> getProxiesNames(Proxy p){
+        Map<StringBuilder,Integer> m = new HashMap<>();
+        int counter=0;
+        StringBuilder sb = new StringBuilder("");
+        for (String name : p.routingTable.keySet()) {
+            int d = 0;
+            counter++;
+            if (p.serverInfos.containsKey(name))
+                d = 1;
+            else {
+                ServerInfo server = p.routingTable.get(name);
+                d = p.proxiesNames.get(server).get(name);
+            }
+            sb.append(d + ":" + name + " ");
+        }
+        m.put(sb,counter);
+        return m;
+    }
+
 }

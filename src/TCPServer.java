@@ -12,6 +12,7 @@ public class TCPServer implements Runnable {
     Proxy owner;
     ExecutorService clientPool;
     ExecutorService workerPool;
+    volatile boolean running=true;
     public TCPServer(int port, ExecutorService clientPool,ExecutorService workPool,Proxy proxy){
         System.out.println("created TCP server");
             this.clientPool = clientPool;
@@ -31,15 +32,24 @@ public class TCPServer implements Runnable {
             System.err.println("COULDNT OPEN TCP SERVER ON PORT "+ port);
             System.exit(3);
         }
-        while (true) {
+        while (running) {
             try {
                 System.out.println("TCP LISTENING...");
                 Socket client =  serverSocket.accept();
                 clientPool.submit(new ClientHandler(client,workerPool,owner));
             } catch (IOException e) {
-                e.printStackTrace();
+                if(running)  e.printStackTrace();
+                break;
             }
             }
+        System.out.println("TCP Listener stopped");
+        }
+        public void stop(){
+        running=false;
+        try {
+            serverSocket.close();
+        }catch (IOException ignored){}
         }
     }
+
 
