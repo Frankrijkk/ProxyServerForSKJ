@@ -6,8 +6,8 @@ import java.util.regex.Pattern;
 
 public class Proxy {
     int port;
-    HashMap<ServerInfo, HashMap<String, Integer>> proxiesNames; //list of other proxies with their info and names of all the keys they have and the keys their friends have
-    HashMap<String, ServerInfo> serverInfos;
+    ConcurrentHashMap<ServerInfo, ConcurrentHashMap<String, Integer>> proxiesNames; //list of other proxies with their info and names of all the keys they have and the keys their friends have
+    ConcurrentHashMap<String, ServerInfo> serverInfos;
     ConcurrentHashMap<String, ServerInfo> routingTable;
     Server server;
     public static void main(String[] args) {
@@ -44,8 +44,8 @@ public class Proxy {
 
     Proxy(int port, HashSet<ServerInfo> servers) {
         this.port = port;
-        this.serverInfos = new HashMap<>();
-        this.proxiesNames = new HashMap<>();
+        this.serverInfos = new ConcurrentHashMap<>();
+        this.proxiesNames = new ConcurrentHashMap<>();
         server = new Server(port, this);
         Thread t = new Thread(server);
         t.start();
@@ -64,7 +64,7 @@ public class Proxy {
                 serverInfos.put(name, new ServerInfo(ip, sport, lang));
             } else if (response.trim().equals("PROXY")) {
                 ServerInfo proxyinfo = new ServerInfo(ip, sport, "TCP");
-                proxiesNames.put(proxyinfo, new HashMap<>());
+                proxiesNames.put(proxyinfo, new ConcurrentHashMap<>());
                 response = request("GET DISTANCES NAMES", serverInfo); // OK n dist:name dist:name dist:name ... dist:name
                 String[] words = response.split("\\s+");
                 int n = 0;
@@ -170,7 +170,7 @@ public class Proxy {
 
             return "";
         }
-        public void constructRoutingTable () {
+        public synchronized void  constructRoutingTable () {
             System.out.println("constructing Routing Table");
             routingTable = new ConcurrentHashMap<>();
             routingTable.putAll(serverInfos);

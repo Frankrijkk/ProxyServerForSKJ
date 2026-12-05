@@ -130,7 +130,7 @@ public class ClientHandler implements Runnable {
             System.out.println("processing a NEW request");
             String ip = senderIp();
             int port = Integer.parseInt(request.split(" ")[1]);
-            owner.proxiesNames.put(new ServerInfo(ip, port, "TCP"), new HashMap<>());
+            owner.proxiesNames.putIfAbsent(new ServerInfo(ip, port, "TCP"), new ConcurrentHashMap<>());
             return "OK";
         } else if (Pattern.matches("^UPDATE .*", request)) {
 
@@ -142,7 +142,13 @@ public class ClientHandler implements Runnable {
             int counter = Integer.parseInt(words1[2]);
             int port = Integer.parseInt(words1[3]);
             System.out.println("UPDATE request with sequence number = " + sequenceNumber + " and counter = " + counter+"from server at "+ip+":"+port);
-            if (!updateSequences.containsKey(sequenceNumber) || updateSequences.get(sequenceNumber) > counter) {
+            final int c = counter;
+            boolean[] fresh = {false};
+            updateSequences.compute(sequenceNumber,(k,old)->{
+                if (old==null || old>c){ fresh[0]=true;return c;}
+                return old;
+            });
+            if (fresh[0]) {
                 updateSequences.put(sequenceNumber, counter);
                 System.out.println("request will be proccessed");
                 ServerInfo updater = new ServerInfo(ip, port, "TCP");
