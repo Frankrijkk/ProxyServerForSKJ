@@ -2,6 +2,7 @@ import java.io.*;
 import java.net.*;
 import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.atomic.AtomicBoolean;
 import java.util.regex.Pattern;
 
 public class Proxy {
@@ -10,6 +11,7 @@ public class Proxy {
     ConcurrentHashMap<String, ServerInfo> serverInfos;
     volatile ConcurrentHashMap<String, ServerInfo> routingTable = new ConcurrentHashMap<>();
     Server server;
+    AtomicBoolean quitting = new AtomicBoolean(false);
     public static void main(String[] args) {
         if (args.length < 5) {
             System.out.println("Usage: java Proxy -port <port> -server <address> <port>");
@@ -156,7 +158,7 @@ public class Proxy {
                     byte[] receiveBuffer = new byte[256];
                     DatagramPacket receivepacket = new DatagramPacket(receiveBuffer, receiveBuffer.length);
                     socket.receive(receivepacket);
-                    String response = new String(receivepacket.getData(), 0, receivepacket.getLength());
+                    String response = new String(receivepacket.getData(), 0, receivepacket.getLength()).trim();
                     System.out.println("received: "+ response +" from " + info);
                     socket.close();
                     return response;

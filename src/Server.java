@@ -24,12 +24,15 @@ public class Server implements Runnable {
             new Thread(udp).start();
     }
     public void quit(){
-        tcp.stop();
-        udp.stop();
+        stopListening();
         clientPool.shutdown();
         workerPool.shutdown();
 
         System.out.println("shut down the executors and servers");
+    }
+    public void stopListening(){
+        tcp.stop();
+        udp.stop();
     }
 
 }

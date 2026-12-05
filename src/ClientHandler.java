@@ -7,6 +7,7 @@ import java.net.DatagramPacket;
 import java.net.DatagramSocket;
 import java.net.Socket;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ExecutionException;
@@ -110,7 +111,9 @@ public class ClientHandler implements Runnable {
             return response;
         } else if (Pattern.matches("^QUIT.*", request)) {
             System.out.println("processing a QUIT request");
-            for (ServerInfo destination : owner.routingTable.values()) {
+            if (!owner.quitting.compareAndSet(false, true)) return "";
+            owner.server.stopListening();
+            for (ServerInfo destination : new HashSet<>(owner.routingTable.values())) {
                 owner.request(request, destination);
             }
             owner.quit();
