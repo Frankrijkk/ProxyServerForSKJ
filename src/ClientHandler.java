@@ -86,23 +86,24 @@ public class ClientHandler implements Runnable {
         if (Pattern.matches("^GET NAMES.*", request)) {
             System.out.println("processing a GET NAMES request");
             StringBuilder sb = new StringBuilder("OK");
-            int l = owner.routingTable.size();
+            Map<String, ServerInfo> rt = owner.routingTable;
+            int l = rt.size();
             sb.append(" " + l);
-            for (String name : owner.routingTable.keySet()) {
+            for (String name : rt.keySet()) {
                 sb.append(" " + name);
             }
             return sb.toString();
         } else if (Pattern.matches("^GET VALUE .*", request)) {
             System.out.println("processing a GET VALUE request");
             String[] words = request.split(" ");
-            if(!owner.routingTable.containsKey(words[2]))return "NA";
             ServerInfo destination = owner.routingTable.get(words[2]);
+            if(destination == null)return "NA";
             String response = owner.request(request, destination);
             return response;
         } else if (Pattern.matches("^SET .*", request)) {
             System.out.println("processing a SET request");
-            if(!owner.routingTable.containsKey(request.split(" ")[1])) return "NA";
             ServerInfo destination = owner.routingTable.get(request.split(" ")[1]);
+            if(destination == null) return "NA";
             String response = owner.request(request, destination);
             return response;
         } else if (Pattern.matches("^QUIT.*", request)) {
@@ -149,7 +150,6 @@ public class ClientHandler implements Runnable {
                 return old;
             });
             if (fresh[0]) {
-                updateSequences.put(sequenceNumber, counter);
                 System.out.println("request will be proccessed");
                 ServerInfo updater = new ServerInfo(ip, port, "TCP");
                 StringBuilder sb = new StringBuilder();
@@ -196,14 +196,15 @@ public class ClientHandler implements Runnable {
     public static Map<StringBuilder, Integer> getProxiesNames(Proxy p){
         Map<StringBuilder,Integer> m = new HashMap<>();
         int counter=0;
+        Map<String,ServerInfo> rt = p.routingTable;
         StringBuilder sb = new StringBuilder("");
-        for (String name : p.routingTable.keySet()) {
+        for (String name : rt.keySet()) {
             int d = 0;
             counter++;
             if (p.serverInfos.containsKey(name))
                 d = 1;
             else {
-                ServerInfo server = p.routingTable.get(name);
+                ServerInfo server = rt.get(name);
                 d = p.proxiesNames.get(server).get(name);
             }
             sb.append(d + ":" + name + " ");

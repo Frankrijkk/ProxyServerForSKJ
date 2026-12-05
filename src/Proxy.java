@@ -8,7 +8,7 @@ public class Proxy {
     int port;
     ConcurrentHashMap<ServerInfo, ConcurrentHashMap<String, Integer>> proxiesNames; //list of other proxies with their info and names of all the keys they have and the keys their friends have
     ConcurrentHashMap<String, ServerInfo> serverInfos;
-    ConcurrentHashMap<String, ServerInfo> routingTable;
+    volatile ConcurrentHashMap<String, ServerInfo> routingTable;
     Server server;
     public static void main(String[] args) {
         if (args.length < 5) {
@@ -172,8 +172,8 @@ public class Proxy {
         }
         public synchronized void  constructRoutingTable () {
             System.out.println("constructing Routing Table");
-            routingTable = new ConcurrentHashMap<>();
-            routingTable.putAll(serverInfos);
+            ConcurrentHashMap<String,ServerInfo> newRoutingTable = new ConcurrentHashMap<>();
+            newRoutingTable.putAll(serverInfos);
             HashMap<String, HashMap<ServerInfo, Integer>> nameToServers = new HashMap<>();
             for (ServerInfo server : proxiesNames.keySet()) {
                 for (String name : proxiesNames.get(server).keySet()) {
@@ -191,8 +191,9 @@ public class Proxy {
                         min = server;
                     }
                 }
-                routingTable.put(name, min);
+                newRoutingTable.put(name, min);
             }
+            routingTable = newRoutingTable;
             System.out.println("Routing Table:");
             System.out.println(routingTable.toString());
         }
