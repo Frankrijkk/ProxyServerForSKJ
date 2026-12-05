@@ -24,6 +24,8 @@ public class Proxy {
                         break;
                     case "-server":
                         String server = args[++i];
+                        if (server.equals("localhost"))
+                            server = "127.0.0.1";
                         int serverPort = Integer.parseInt(args[++i]);
                         servers.add(new ServerInfo(server,serverPort,"PLACEHOLDER"));
                         break;
