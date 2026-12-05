@@ -83,6 +83,8 @@ public class ClientHandler implements Runnable {
     }
 
     private String processRequest(String request) {
+        if (request == null) return "NA";
+        request = request.trim();
         if (Pattern.matches("^GET NAMES.*", request)) {
             System.out.println("processing a GET NAMES request");
             StringBuilder sb = new StringBuilder("OK");
