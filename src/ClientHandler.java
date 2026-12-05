@@ -38,6 +38,9 @@ public class ClientHandler implements Runnable {
         this.udprequest = request;
         udp = true;
     }
+    private String senderIp(){
+        return tcp ? tcpClient.getInetAddress().getHostAddress() : udprequest.getAddress().getHostAddress();
+    }
 
     @Override
     public void run() {
@@ -125,14 +128,14 @@ public class ClientHandler implements Runnable {
             return "PROXY";
         } else if (Pattern.matches("^NEW.*", request)) {
             System.out.println("processing a NEW request");
-            String ip = tcpClient.getInetAddress().getHostAddress();
+            String ip = senderIp();
             int port = Integer.parseInt(request.split(" ")[1]);
             owner.proxiesNames.put(new ServerInfo(ip, port, "TCP"), new HashMap<>());
             return "OK";
         } else if (Pattern.matches("^UPDATE .*", request)) {
 
             System.out.println("processing an UPDATE request");
-            String ip = tcpClient.getInetAddress().getHostAddress();
+            String ip = senderIp();
             String[] words1 = request.split(" ");
             if (words1.length<6)return "NA";
             int sequenceNumber = Integer.parseInt(words1[1]);
