@@ -8,7 +8,7 @@ public class Proxy {
     int port;
     ConcurrentHashMap<ServerInfo, ConcurrentHashMap<String, Integer>> proxiesNames; //list of other proxies with their info and names of all the keys they have and the keys their friends have
     ConcurrentHashMap<String, ServerInfo> serverInfos;
-    volatile ConcurrentHashMap<String, ServerInfo> routingTable;
+    volatile ConcurrentHashMap<String, ServerInfo> routingTable = new ConcurrentHashMap<>();
     Server server;
     public static void main(String[] args) {
         if (args.length < 5) {
@@ -143,7 +143,7 @@ public class Proxy {
                     return response;
                 } catch (IOException e) {
                     if (!Pattern.matches("^QUIT.*",request))
-                    e.printStackTrace();
+                        e.printStackTrace();
                 }
             } else if (info.getLanguage().equals("UDP")) {
                 try {
