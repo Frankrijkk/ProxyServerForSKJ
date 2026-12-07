@@ -32,7 +32,7 @@ public class ServerInfo {
 
     @Override
     public int hashCode() {
-        return Objects.hash(ip, port,language);
+        return Objects.hash(ip, port);
     }
 
     @Override
