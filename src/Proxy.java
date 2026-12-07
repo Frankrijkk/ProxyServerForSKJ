@@ -112,13 +112,15 @@ public class Proxy {
             String language;
             System.out.println("Checking language of server at ip: "+ ip+"and port: "+ port);
             try(
-                    Socket socket = new Socket(ip,port);
-                    PrintWriter out = new PrintWriter(socket.getOutputStream());
-                    BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()))
+                    Socket socket = new Socket();
+
                     ) {
+                socket.connect(new InetSocketAddress(ip,port),1000);
+                socket.setSoTimeout(1000);
+                PrintWriter out = new PrintWriter(socket.getOutputStream());
+                BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
                 out.println("ID");
                 out.flush();
-                socket.setSoTimeout(1000);
                 String response = in.readLine();
                 if ("NA".equals(response)||"PROXY".equals(response))  language = "TCP";
                 else language = "UDP";
@@ -136,11 +138,13 @@ public class Proxy {
 
             if (info.getLanguage().equals("TCP")) {
                 try (
-                    Socket socket = new Socket(info.getIp(), info.getPort());
+                    Socket socket = new Socket();
+
+                ){
+                    socket.connect(new InetSocketAddress(info.getIp(),info.getPort()),1000);
+                    socket.setSoTimeout(1000);
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
                     BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream()));
-                ){
-                    socket.setSoTimeout(1000);
                     out.write(request);
                     out.newLine();
                     out.flush();
