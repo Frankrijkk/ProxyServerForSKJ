@@ -15,6 +15,7 @@ public class Proxy {
     public static void main(String[] args) {
         if (args.length < 5) {
             System.out.println("Usage: java Proxy -port <port> -server <address> <port>");
+            return;
         }
         HashSet<ServerInfo> servers = new HashSet<>();
         int port = 8080;
@@ -152,6 +153,7 @@ public class Proxy {
                     byte[] sendData = (request+" ").getBytes();
                     System.out.println("Sending: "+request+" to "+info);
                     DatagramPacket sendpacket = new DatagramPacket(sendData, sendData.length, InetAddress.getByName(info.getIp()), info.getPort());
+                    socket.setSoTimeout(1000);
                     socket.send(sendpacket);
                     if (Pattern.matches("^QUIT.*",request)) return "";
                     byte[] receiveBuffer = new byte[256];
