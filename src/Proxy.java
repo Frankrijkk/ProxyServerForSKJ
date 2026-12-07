@@ -173,7 +173,7 @@ public class Proxy {
             }
 
 
-            return "";
+            return "NA";
         }
         public synchronized void  constructRoutingTable () {
             System.out.println("constructing Routing Table");
