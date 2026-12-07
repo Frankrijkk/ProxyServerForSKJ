@@ -21,7 +21,9 @@ public class UDPServer implements Runnable{
             socket = new DatagramSocket(port);
 
         } catch (SocketException e) {
+            System.out.println("COULDNT OPEN UDP SERVER ON PORT");
             e.printStackTrace();
+            System.exit(3);
     }}
 
     @Override
@@ -35,8 +37,10 @@ public class UDPServer implements Runnable{
                 socket.receive(request);
                 clientPool.submit(new ClientHandler(socket,workerPool,owner,request));
             } catch (IOException e) {
-                if (running)
-                    throw new RuntimeException(e);
+                if (running) {
+                    e.printStackTrace();
+                    continue;
+                }
                 break;
             }
         }
