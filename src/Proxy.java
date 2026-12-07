@@ -150,8 +150,10 @@ public class Proxy {
                         e.printStackTrace();
                 }
             } else if (info.getLanguage().equals("UDP")) {
-                try {
-                    DatagramSocket socket = new DatagramSocket();
+                try (
+                        DatagramSocket socket = new DatagramSocket();
+                        ){
+
                     byte[] sendData = (request+" ").getBytes();
                     System.out.println("Sending: "+request+" to "+info);
                     DatagramPacket sendpacket = new DatagramPacket(sendData, sendData.length, InetAddress.getByName(info.getIp()), info.getPort());
