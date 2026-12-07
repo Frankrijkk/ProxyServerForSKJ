@@ -160,7 +160,7 @@ public class Proxy {
                     socket.setSoTimeout(1000);
                     socket.send(sendpacket);
                     if (Pattern.matches("^QUIT.*",request)) return "";
-                    byte[] receiveBuffer = new byte[256];
+                    byte[] receiveBuffer = new byte[1024];
                     DatagramPacket receivepacket = new DatagramPacket(receiveBuffer, receiveBuffer.length);
                     socket.receive(receivepacket);
                     String response = new String(receivepacket.getData(), 0, receivepacket.getLength()).trim();
