@@ -25,8 +25,7 @@ public class Server implements Runnable {
     }
     public void quit(){
         stopListening();
-        clientPool.shutdown();
-        workerPool.shutdown();
+
 
         System.out.println("shut down the executors and servers");
     }
