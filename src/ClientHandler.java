@@ -52,8 +52,10 @@ public class ClientHandler implements Runnable {
             ) {
                 String request = in.readLine();
                 System.out.println("Handling request: " + request);
-                Future<String> future = pool.submit(() -> processRequest(request));
-                ;
+                Future<String> future = pool.submit(() -> {
+                    try { return processRequest(request); }
+                    catch (RuntimeException e) { e.printStackTrace(); return "NA"; }
+                });
                 String response = future.get();
                 System.out.println("Handled request: " + request + ". Response : " + response);
                 out.println(response);
