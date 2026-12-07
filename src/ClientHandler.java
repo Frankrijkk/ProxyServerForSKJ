@@ -118,7 +118,7 @@ public class ClientHandler implements Runnable {
             System.out.println("processing a QUIT request");
             if (!owner.quitting.compareAndSet(false, true)) return "";
             owner.server.stopListening();
-            for (ServerInfo destination : new HashSet<>(owner.routingTable.values())) {
+            for (ServerInfo destination : new HashSet<>(owner.proxiesNames.keySet())) {
                 owner.request(request, destination);
             }
             owner.quit();
