@@ -116,7 +116,7 @@ public class Proxy {
                 out.flush();
                 socket.setSoTimeout(1000);
                 String response = in.readLine();
-                if (response.equals("NA")||response.equals("PROXY"))  language = "TCP";
+                if ("NA".equals(response)||"PROXY".equals(response))  language = "TCP";
                 else language = "UDP";
                 System.out.println("Server at ip: "+ ip+" and port: "+ port+"is a tcp server");
             } catch (IOException e) {
@@ -144,7 +144,7 @@ public class Proxy {
                     String response = in.readLine();
                     System.out.println("Got response from "+ info + ": "+response);
                     socket.close();
-                    return response;
+                    return response == null ? "NA":response;
                 } catch (IOException e) {
                     if (!Pattern.matches("^QUIT.*",request))
                         e.printStackTrace();
