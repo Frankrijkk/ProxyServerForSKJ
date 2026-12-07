@@ -66,7 +66,10 @@ public class ClientHandler implements Runnable {
             try {
                 String request = new String(udprequest.getData(), 0, udprequest.getLength());
                 System.out.println("Handling requenst " + request);
-                Future<String> future = pool.submit(() -> processRequest(request));
+                Future<String> future = pool.submit(() -> {
+                    try { return processRequest(request); }
+                    catch (RuntimeException e) { e.printStackTrace(); return "NA"; }
+                });
                 String response = future.get();
                 System.out.println("Handled request: " + request + ". Response: " + response);
                 byte[] replyBytes = (response + " ").getBytes();
