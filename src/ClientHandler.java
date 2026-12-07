@@ -123,6 +123,8 @@ public class ClientHandler implements Runnable {
             for (ServerInfo destination : new HashSet<>(owner.proxiesNames.keySet())) {
                 owner.request(request, destination);
             }
+            for (ServerInfo destination : new HashSet<>(owner.serverInfos.values()))
+                owner.request(request, destination);
             owner.quit();
             return "";
         } else if (Pattern.matches("^GET DISTANCES NAMES.*", request)) {
