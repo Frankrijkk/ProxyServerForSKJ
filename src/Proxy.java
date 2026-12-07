@@ -62,8 +62,12 @@ public class Proxy {
                 String name = "PLACEHOLDER";
                 response = request("GET NAMES", serverInfo); //response = OK 1 NAME
                 String[] words = response.split("\\s+");
-                if (words[0].equals("OK")) name = words[2];
-                serverInfos.put(name, new ServerInfo(ip, sport, lang));
+                if (words[0].equals("OK") && words.length >2) {
+                    for (int k = 2; k < words.length; k++) serverInfos.put(words[k], new ServerInfo(ip, sport, lang));
+                }
+                else{
+                    System.out.println("COULDNT GET NAME FROM SERVER AT IP: "+ip+" PORT: "+sport);
+                }
             } else if (response.trim().equals("PROXY")) {
                 ServerInfo proxyinfo = new ServerInfo(ip, sport, "TCP");
                 proxiesNames.put(proxyinfo, new ConcurrentHashMap<>());
