@@ -114,6 +114,7 @@ public class Proxy {
                     ) {
                 out.println("ID");
                 out.flush();
+                socket.setSoTimeout(1000);
                 String response = in.readLine();
                 if (response.equals("NA")||response.equals("PROXY"))  language = "TCP";
                 else language = "UDP";
@@ -135,6 +136,7 @@ public class Proxy {
                     BufferedReader in = new BufferedReader(new InputStreamReader(socket.getInputStream()));
                     BufferedWriter out = new BufferedWriter(new OutputStreamWriter(socket.getOutputStream()));
                 ){
+                    socket.setSoTimeout(1000);
                     out.write(request);
                     out.newLine();
                     out.flush();
