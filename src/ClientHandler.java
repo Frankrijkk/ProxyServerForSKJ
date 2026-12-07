@@ -110,6 +110,8 @@ public class ClientHandler implements Runnable {
             return response;
         } else if (Pattern.matches("^SET .*", request)) {
             System.out.println("processing a SET request");
+            String[] parts = request.split(" ");
+            if (parts.length != 3 || !parts[2].matches("-?\\d+")) return "NA";
             ServerInfo destination = owner.routingTable.get(request.split(" ")[1]);
             if(destination == null) return "NA";
             String response = owner.request(request, destination);
